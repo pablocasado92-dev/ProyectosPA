@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VetCare — Documentación Técnica y Sprints</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <span class="hero-tag">Documentación del Proyecto · Node.js + Express + MySQL</span>
+      <h1>VetCare — Clínica Veterinaria</h1>
+      <p>
+        Guía técnica de montaje, configuración, puesta en marcha y seguimiento por sprints de la
+        aplicación web de recepción para la clínica veterinaria VetCare.
+      </p>
+    </div>
+  </header>
+
+  <nav class="top-nav" aria-label="Navegación de secciones">
+    <div class="top-nav-inner">
+      <a href="#resumen">1. Resumen y Stack</a>
+      <a href="#instalacion">2. Requisitos e Instalación</a>
+      <a href="#mysql-env">3. MySQL y Variables .env</a>
+      <a href="#arranque">4. Arranque y Pruebas</a>
+      <a href="#github">5. GitHub y Commits Diarios</a>
+      <a href="#sprints">6. Evolución por Sprints</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section id="resumen" class="card">
+      <h2>1. Resumen del Proyecto y Stack Tecnológico</h2>
+      <p>
+        <strong>VetCare</strong> simula la operativa diaria de recepción en una clínica veterinaria.
+        El proyecto se construye de forma incremental mediante sprints, incorporando nuevas
+        capacidades en cada iteración y registrando el avance diario en GitHub.
+      </p>
+      <div class="grid-2">
+        <div class="mini-box">
+          <h4>Stack Principal</h4>
+          <ul>
+            <li><strong>Backend:</strong> Node.js + Express (API REST JSON).</li>
+            <li><strong>Base de datos:</strong> MySQL 8 (consultas parametrizadas con <code>mysql2</code>).</li>
+            <li><strong>Frontend operativo:</strong> HTML5, CSS3 y JavaScript (<code>public/</code>).</li>
+            <li><strong>Documentación:</strong> Sitio estático en <code>docs/</code> (GitHub Pages y <code>/docs</code>).</li>
+          </ul>
+        </div>
+        <div class="mini-box">
+          <h4>Arquitectura Prevista (Sprint 1)</h4>
+          <ul>
+            <li><code>src/config/</code> — Pool de conexión MySQL desde variables de entorno.</li>
+            <li><code>src/validators/</code> — Normalización y validación estricta de datos.</li>
+            <li><code>src/repositories/</code> — Acceso SQL parametrizado.</li>
+            <li><code>src/routes/</code> — Endpoints REST <code>/api/propietarios</code> y <code>/api/mascotas</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="instalacion" class="card">
+      <h2>2. Requisitos del Entorno e Instalación</h2>
+      <p>Antes de ejecutar el proyecto en un equipo local asegúrate de contar con:</p>
+      <ul>
+        <li><strong>Node.js</strong> versión 20 o superior (verificado con <code>node -v</code>).</li>
+        <li><strong>MySQL Server 8.x</strong> en ejecución (en Windows, servicio <code>MySQL80</code> activo).</li>
+        <li><strong>Git</strong> para clonar el repositorio y trabajar en las ramas de sprint.</li>
+      </ul>
+
+      <h3>Pasos de instalación</h3>
+      <pre><code># 1. Clonar el repositorio
+git clone &lt;URL_DEL_REPOSITORIO&gt;
+cd ActividadUt3
+
+# 2. Crear el archivo de variables de entorno a partir de la plantilla
+cp .env.example .env
+
+# 3. Instalar dependencias (disponible a partir del Día 2 del Sprint 1)
+npm install</code></pre>
+
+      <div class="callout">
+        <strong>Nota para Windows PowerShell:</strong> si la política de ejecución de scripts bloquea
+        <code>npm.ps1</code>, utiliza <code>npm.cmd install</code>, <code>npm.cmd start</code> y
+        <code>npm.cmd test</code> (o directamente <code>node --test</code>).
+      </div>
+    </section>
+
+    <section id="mysql-env" class="card">
+      <h2>3. Configuración de MySQL y Variables de Entorno</h2>
+      <p>
+        Las credenciales de conexión nunca se guardan en el código ni se suben a Git. El archivo
+        <code>.env.example</code> define la plantilla que debes copiar a <code>.env</code>:
+      </p>
+      <pre><code>PORT=3000
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=tu_password_mysql
+DB_NAME=vetcare_db</code></pre>
+
+      <h3>Modelo Relacional del Sprint 1</h3>
+      <p>
+        El esquema SQL (<code>sql/01_sprint1_schema.sql</code>, planificado para el Día 2) crea la
+        base de datos <code>vetcare_db</code> con dos tablas relacionadas mediante clave foránea con
+        integridad referencial <code>ON DELETE RESTRICT</code>:
+      </p>
+      <div class="grid-2">
+        <div class="mini-box">
+          <h4>Tabla <code>propietarios</code></h4>
+          <ul>
+            <li><code>id</code> (INT UNSIGNED, PK, AI)</li>
+            <li><code>nombre</code>, <code>apellidos</code></li>
+            <li><code>dni</code> (UNIQUE, normalizado en mayúsculas)</li>
+            <li><code>telefono</code>, <code>email</code>, <code>created_at</code></li>
+          </ul>
+        </div>
+        <div class="mini-box">
+          <h4>Tabla <code>mascotas</code></h4>
+          <ul>
+            <li><code>id</code> (INT UNSIGNED, PK, AI)</li>
+            <li><code>nombre</code>, <code>especie</code>, <code>raza</code></li>
+            <li><code>fecha_nacimiento</code> (DATE), <code>peso_kg</code> (DECIMAL)</li>
+            <li><code>propietario_id</code> (FK &rarr; <code>propietarios.id</code>)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="arranque" class="card">
+      <h2>4. Puesta en Funcionamiento y Pruebas</h2>
+      <p>
+        Una vez configurado <code>.env</code> e importado el esquema SQL (desde el Sprint 1), podrás
+        arrancar el servidor y ejecutar la suite de pruebas automatizadas:
+      </p>
+      <pre><code># Iniciar la aplicación Express
+npm start
+
+# Ejecutar la suite de tests automatizados (node:test)
+npm test</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ruta / Endpoint</th>
+              <th>Descripción</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>GET /docs</code></td>
+              <td>Sirve esta página web de documentación técnica desde Express (también accesible vía GitHub Pages).</td>
+              <td><span class="badge badge-plan">Día 2 (T1)</span></td>
+            </tr>
+            <tr>
+              <td><code>GET /</code></td>
+              <td>Interfaz web HTML de recepción (alta y listado de propietarios y mascotas).</td>
+              <td><span class="badge badge-plan">Día 6 (T5)</span></td>
+            </tr>
+            <tr>
+              <td><code>GET / POST /api/propietarios</code></td>
+              <td>API REST JSON para listar y registrar propietarios (validación y control de DNI duplicado).</td>
+              <td><span class="badge badge-plan">Día 4 (T3)</span></td>
+            </tr>
+            <tr>
+              <td><code>GET / POST /api/mascotas</code></td>
+              <td>API REST JSON para listar mascotas con su propietario y registrar nuevas altas.</td>
+              <td><span class="badge badge-plan">Día 5 (T4)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="github" class="card">
+      <h2>5. Gestión en GitHub y Commits Diarios</h2>
+      <p>
+        El proyecto se organiza en GitHub separando la rama estable de las ramas de trabajo de cada
+        sprint y registrando cada avance mediante Issues, Milestones y commits diarios:
+      </p>
+      <ul>
+        <li><strong>Rama <code>main</code>:</strong> contiene la base del proyecto y recibe el código validado al cerrar cada sprint.</li>
+        <li><strong>Rama <code>sprint-1</code>:</strong> concentra los commits diarios de la primera semana de desarrollo.</li>
+        <li><strong>Plantillas <code>.github/</code>:</strong> Issue template (<code>sprint_task.md</code>) y Pull Request template (<code>PULL_REQUEST_TEMPLATE.md</code>).</li>
+        <li><strong>GitHub Pages:</strong> configurado desde <em>Settings &rarr; Pages &rarr; Branch: <code>main</code> / <code>/docs</code></em> para publicar esta web online.</li>
+      </ul>
+    </section>
+
+    <section id="sprints" class="card">
+      <h2>6. Evolución por Sprints</h2>
+      <p>
+        El proyecto se desarrolla de manera iterativa sin un número cerrado de sprints de antemano:
+        al completar un sprint se evalúa el estado y se planifica el siguiente.
+      </p>
+
+      <h3>Sprint 1 (1 Semana) — Base del Proyecto, Propietarios y Mascotas</h3>
+      <p>
+        <strong>Objetivo:</strong> dejar operativa la base del repositorio, la documentación inicial,
+        la base de datos MySQL, la API REST y la interfaz web HTML para el <strong>alta y listado</strong>
+        de propietarios y mascotas.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Día</th>
+              <th>Tarea</th>
+              <th>Entregable Principal</th>
+              <th>Commit Diario Previsto</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Día 1</td>
+              <td><code>T0</code></td>
+              <td>Repositorio Git (<code>main</code> y <code>sprint-1</code>), plantillas <code>.github/</code>, <code>.gitignore</code>, <code>.env.example</code> y web <code>docs/</code> inicial.</td>
+              <td><code>chore: inicializar repositorio, plantillas de GitHub y web de documentacion base</code></td>
+              <td><span class="badge badge-done">Completado</span></td>
+            </tr>
+            <tr>
+              <td>Día 2</td>
+              <td><code>T1</code></td>
+              <td><code>package.json</code>, servidor Express, servicio <code>/docs</code>, pool MySQL y script <code>sql/01_sprint1_schema.sql</code>.</td>
+              <td><code>feat(sprint-1): configurar Express, pool MySQL y esquema SQL inicial (#1)</code></td>
+              <td><span class="badge badge-plan">Planificado</span></td>
+            </tr>
+            <tr>
+              <td>Día 3</td>
+              <td><code>T2</code></td>
+              <td>Validadores y tests unitarios TDD de propietarios (DNI, email) y mascotas (peso, fecha).</td>
+              <td><code>feat(sprint-1): anadir validadores de propietarios y mascotas con tests unitarios (#2)</code></td>
+              <td><span class="badge badge-plan">Planificado</span></td>
+            </tr>
+            <tr>
+              <td>Día 4</td>
+              <td><code>T3</code></td>
+              <td>Repositorio y endpoints <code>GET/POST /api/propietarios</code> con control de duplicados (HTTP 409).</td>
+              <td><code>feat(sprint-1): implementar API REST de alta y listado de propietarios (#3)</code></td>
+              <td><span class="badge badge-plan">Planificado</span></td>
+            </tr>
+            <tr>
+              <td>Día 5</td>
+              <td><code>T4</code></td>
+              <td>Repositorio y endpoints <code>GET/POST /api/mascotas</code> con <code>JOIN</code> a propietarios.</td>
+              <td><code>feat(sprint-1): implementar API REST de alta y listado de mascotas (#4)</code></td>
+              <td><span class="badge badge-plan">Planificado</span></td>
+            </tr>
+            <tr>
+              <td>Día 6</td>
+              <td><code>T5</code></td>
+              <td>Interfaz web HTML/CSS/JS (<code>public/</code>) con alta y listado en vivo sin recargar.</td>
+              <td><code>feat(sprint-1): crear interfaz HTML de alta y listado de propietarios y mascotas (#5)</code></td>
+              <td><span class="badge badge-plan">Planificado</span></td>
+            </tr>
+            <tr>
+              <td>Día 7</td>
+              <td><code>T6</code></td>
+              <td>Actualización de cierre en <code>docs/</code>, validación contra MySQL y Pull Request <code>sprint-1 &rarr; main</code>.</td>
+              <td><code>docs(sprint-1): actualizar pagina de documentacion con cierre del Sprint 1 (#6)</code></td>
+              <td><span class="badge badge-plan">Planificado</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Próximos Sprints (Definición Iterativa)</h3>
+      <div class="mini-box">
+        <h4><span class="badge badge-future">Pendiente de planificación</span> Sprints posteriores</h4>
+        <p>
+          Al finalizar el Sprint 1 se definirán los siguientes sprints según las prioridades del
+          proyecto (por ejemplo: edición y borrado controlado de registros, filtros de búsqueda,
+          agenda de citas veterinarias, registro de vacunaciones o historial clínico). Esta sección
+          se irá ampliando con cada nuevo sprint.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    VetCare · Documentación del proyecto web por sprints (Node.js, Express, MySQL y HTML)
+  </footer>
+</body>
+</html>
