@@ -1,6 +1,6 @@
 ---
 name: Tarea de Sprint
-about: Plantilla para historias y tareas diarias de un sprint en VetCare
+about: Plantilla para historias y tareas diarias de un sprint en los proyectos de ProyectosPA
 title: "[Sprint 1] "
 labels: sprint-1
 assignees: ""
@@ -8,6 +8,7 @@ assignees: ""
 
 ## Sprint y Día asignado
 
+- **Proyecto**: `UT3-Proyecto_1`
 - **Sprint**: `Sprint 1`
 - **Día previsto**: `Día X`
 - **Rama asociada**: `sprint-1`
@@ -26,7 +27,7 @@ Describe brevemente qué funcionalidad o mejora técnica aporta esta tarea.
 - [ ] Implementación limpia y modular siguiendo el plan técnico del sprint.
 - [ ] Consultas SQL parametrizadas y sin credenciales expuestas.
 - [ ] Pruebas automatizadas (`RED ➔ GREEN ➔ REFACTOR`) añadidas y en verde.
-- [ ] Documentación en `docs/index.html` actualizada si aplica.
+- [ ] Documentación en `docs/index.html` del proyecto actualizada si aplica.
 
 ## Plan de Verificación
 

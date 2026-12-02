@@ -1,63 +1,20 @@
-# VetCare — Clínica Veterinaria
+# ProyectosPA — Repositorio de Proyectos (Programación Avanzada)
 
-Aplicación web desarrollada de forma progresiva por sprints para simular la operativa de recepción de una clínica veterinaria (**VetCare**), utilizando **Node.js**, **Express**, **MySQL** y una interfaz web con **HTML/CSS/JS**.
+Repositorio multiproyecto que centraliza las prácticas y proyectos desarrollados en la asignatura, manteniendo cada proyecto en su propia carpeta independiente.
 
-> **Estado actual**: Fase inicial del repositorio (documentación base y estructura de gestión en GitHub listas). El desarrollo funcional comienza en el **Sprint 1** sobre la rama `sprint-1`.
+## Estructura del Repositorio
 
----
+- `.github/` — Plantillas compartidas de GitHub (Issues y Pull Requests) ubicadas en la raíz del repositorio.
+- `.gitignore` — Reglas globales de exclusión para todos los proyectos (dependencias, archivos `.env`, logs, cobertura y configuración local).
+- Cada proyecto reside en su propia subcarpeta independiente dentro de `ProyectosPA/`.
 
-## Requisitos del Entorno
+## Proyectos
 
-- **Node.js** `>= 20` (incluye `npm` y runner nativo `node:test`)
-- **MySQL** `8.x` (servicio local activo)
-- **Git** y cuenta en **GitHub**
+| Carpeta | Proyecto | Stack | Documentación |
+| :--- | :--- | :--- | :--- |
+| [`UT3-Proyecto_1`](./UT3-Proyecto_1/README.md) | **VetCare — Clínica Veterinaria** | Node.js, Express, MySQL, HTML/CSS/JS | [Web de documentación](./UT3-Proyecto_1/docs/index.html) |
 
----
+## Ramas Git
 
-## Configuración Inicial e Instalación
-
-1. **Clonar el repositorio** (o situarse en la carpeta del proyecto):
-   ```bash
-   git clone <URL_DEL_REPOSITORIO>
-   cd ActividadUt3
-   ```
-
-2. **Configurar variables de entorno** (sin exponer credenciales en Git):
-   ```bash
-   cp .env.example .env
-   ```
-   Edita `.env` con tus credenciales reales de MySQL (`DB_USER`, `DB_PASSWORD`, `DB_NAME=vetcare_db`).
-
-3. **Instalar dependencias** (a partir del Sprint 1, cuando exista `package.json`):
-   ```bash
-   npm install
-   ```
-   > **Nota en Windows PowerShell**: si la política de ejecución bloquea `npm.ps1`, utiliza `npm.cmd install`, `npm.cmd start` y `npm.cmd test`.
-
-4. **Crear la base de datos MySQL** (disponible en el Sprint 1 en `sql/01_sprint1_schema.sql`):
-   Ejecuta el script DDL en tu instancia local de MySQL para crear `vetcare_db` con las tablas `propietarios` y `mascotas`.
-
-5. **Arrancar la aplicación y ejecutar pruebas** (a partir del Sprint 1):
-   ```bash
-   npm start
-   npm test
-   ```
-
----
-
-## Web de Documentación (`docs/`)
-
-La documentación completa de montaje, configuración, arquitectura, commits diarios y evolución por sprints se encuentra en [docs/index.html](./docs/index.html):
-
-- **En local**: puede abrirse directamente en el navegador o consultarse en `http://localhost:3000/docs` cuando el servidor Express esté en marcha.
-- **En GitHub Pages**: configurada desde la rama `main` y la carpeta `/docs`.
-
----
-
-## Gestión por Sprints en GitHub
-
-El proyecto evoluciona de manera iterativa mediante sprints (sin un número cerrado de antemano; cada nuevo sprint se planifica al concluir el anterior):
-
-- **Rama `main`**: código estable y documentación publicada.
-- **Ramas de sprint (`sprint-1`, etc.)**: trabajo diario con **commits atómicos** vinculados a **Issues** mediante la plantilla [`.github/ISSUE_TEMPLATE/sprint_task.md`](./.github/ISSUE_TEMPLATE/sprint_task.md) y agrupados en un **Milestone**.
-- **Cierre de sprint**: Pull Request hacia `main` utilizando [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md) y actualización de `docs/index.html`.
+- **`main`**: Rama estable con la estructura del repositorio, documentación y código validado al cierre de cada sprint.
+- **Ramas de sprint (`sprint-1`, etc.)**: Ramas de desarrollo diario vinculadas a los Issues y Milestones del proyecto activo.
