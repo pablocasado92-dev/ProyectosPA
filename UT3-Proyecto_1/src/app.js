@@ -2,6 +2,8 @@ const path = require('node:path');
 const express = require('express');
 const { createPropietariosRepository } = require('./repositories/propietarios.repository');
 const { createPropietariosRouter } = require('./routes/propietarios.routes');
+const { createMascotasRepository } = require('./repositories/mascotas.repository');
+const { createMascotasRouter } = require('./routes/mascotas.routes');
 
 /**
  * Middleware global de errores que evita exponer stack traces, SQL o credenciales.
@@ -28,9 +30,15 @@ function createApp(deps = {}) {
 
   const propietariosRepo =
     deps.propietariosRepo || (deps.pool ? createPropietariosRepository(deps.pool) : null);
+  const mascotasRepo =
+    deps.mascotasRepo || (deps.pool ? createMascotasRepository(deps.pool) : null);
 
   if (propietariosRepo) {
     app.use('/api/propietarios', createPropietariosRouter(propietariosRepo));
+  }
+
+  if (mascotasRepo) {
+    app.use('/api/mascotas', createMascotasRouter(mascotasRepo, propietariosRepo));
   }
 
   app.use('/api', (_req, res) => {
