@@ -2,11 +2,13 @@ const path = require('node:path');
 const dotenv = require('dotenv');
 const { createApp } = require('./app');
 const { createPool } = require('./config/db');
+const { createPropietariosRepository } = require('./repositories/propietarios.repository');
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const pool = createPool();
-const app = createApp({ pool });
+const propietariosRepo = createPropietariosRepository(pool);
+const app = createApp({ propietariosRepo });
 const port = Number(process.env.PORT) || 3000;
 
 const server = app.listen(port, () => {
