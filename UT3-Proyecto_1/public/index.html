@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VetCare — Recepción de Clínica Veterinaria</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="brand-tag">Sprint 1 · Recepción</span>
+        <h1>VetCare — Clínica Veterinaria</h1>
+        <p class="subtitle">Registro y consulta en vivo de propietarios y mascotas</p>
+      </div>
+      <nav aria-label="Navegación principal">
+        <a class="doc-link" href="/docs/">Ver documentación</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel" aria-labelledby="heading-propietarios">
+      <div class="panel-header">
+        <div>
+          <h2 id="heading-propietarios">Propietarios</h2>
+          <p class="panel-desc">Alta de clientes y censo actualizado de propietarios registrados.</p>
+        </div>
+        <span class="counter-pill">Registrados: <strong id="propietarios-count" class="badge">0</strong></span>
+      </div>
+
+      <div class="panel-grid">
+        <form id="form-propietario" class="card-form" novalidate>
+          <h3>Nuevo propietario</h3>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="propietario-nombre">Nombre</label>
+              <input id="propietario-nombre" name="nombre" type="text" maxlength="100" required placeholder="Ej. Ana" />
+            </div>
+
+            <div class="field">
+              <label for="propietario-apellidos">Apellidos</label>
+              <input id="propietario-apellidos" name="apellidos" type="text" maxlength="150" required placeholder="Ej. López Ruiz" />
+            </div>
+
+            <div class="field">
+              <label for="propietario-dni">DNI / NIE</label>
+              <input id="propietario-dni" name="dni" type="text" maxlength="20" required placeholder="Ej. 12345678A" />
+            </div>
+
+            <div class="field">
+              <label for="propietario-telefono">Teléfono</label>
+              <input id="propietario-telefono" name="telefono" type="tel" maxlength="25" required placeholder="Ej. 600111222" />
+            </div>
+
+            <div class="field field-full">
+              <label for="propietario-email">Email</label>
+              <input id="propietario-email" name="email" type="email" maxlength="150" required placeholder="Ej. ana@ejemplo.com" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="btn-guardar-propietario" type="submit" class="btn-primary">Registrar propietario</button>
+          </div>
+
+          <div id="propietario-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        </form>
+
+        <div class="card-table">
+          <h3>Listado de propietarios</h3>
+          <div class="table-wrapper">
+            <table id="tabla-propietarios">
+              <thead>
+                <tr>
+                  <th>Nombre completo</th>
+                  <th>DNI</th>
+                  <th>Teléfono</th>
+                  <th>Email</th>
+                </tr>
+              </thead>
+              <tbody id="propietarios-tbody">
+                <tr>
+                  <td colspan="4" class="empty-cell">No hay propietarios registrados todavía.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="heading-mascotas">
+      <div class="panel-header">
+        <div>
+          <h2 id="heading-mascotas">Mascotas</h2>
+          <p class="panel-desc">Alta de pacientes vinculada a su propietario registrado.</p>
+        </div>
+        <span class="counter-pill">Registradas: <strong id="mascotas-count" class="badge">0</strong></span>
+      </div>
+
+      <div class="panel-grid">
+        <form id="form-mascota" class="card-form" novalidate>
+          <h3>Nueva mascota</h3>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="mascota-nombre">Nombre</label>
+              <input id="mascota-nombre" name="nombre" type="text" maxlength="100" required placeholder="Ej. Toby" />
+            </div>
+
+            <div class="field">
+              <label for="mascota-especie">Especie</label>
+              <input id="mascota-especie" name="especie" type="text" maxlength="50" required placeholder="Ej. Perro" />
+            </div>
+
+            <div class="field">
+              <label for="mascota-raza">Raza</label>
+              <input id="mascota-raza" name="raza" type="text" maxlength="100" required placeholder="Ej. Beagle" />
+            </div>
+
+            <div class="field">
+              <label for="mascota-fecha-nacimiento">Fecha de nacimiento</label>
+              <input id="mascota-fecha-nacimiento" name="fecha_nacimiento" type="date" required />
+            </div>
+
+            <div class="field">
+              <label for="mascota-peso-kg">Peso (kg)</label>
+              <input id="mascota-peso-kg" name="peso_kg" type="number" step="0.01" min="0.01" max="9999.99" required placeholder="Ej. 11.40" />
+            </div>
+
+            <div class="field">
+              <label for="mascota-propietario-id">Propietario</label>
+              <select id="mascota-propietario-id" name="propietario_id" required disabled>
+                <option value="">Primero debes registrar un propietario</option>
+              </select>
+            </div>
+          </div>
+
+          <p id="mascota-owner-hint" class="hint">
+            Registra primero al menos un propietario para poder dar de alta una mascota.
+          </p>
+
+          <div class="form-actions">
+            <button id="btn-guardar-mascota" type="submit" class="btn-primary" disabled>Registrar mascota</button>
+          </div>
+
+          <div id="mascota-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        </form>
+
+        <div class="card-table">
+          <h3>Listado de mascotas</h3>
+          <div class="table-wrapper">
+            <table id="tabla-mascotas">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Especie</th>
+                  <th>Raza</th>
+                  <th>Nacimiento</th>
+                  <th>Peso (kg)</th>
+                  <th>Propietario</th>
+                </tr>
+              </thead>
+              <tbody id="mascotas-tbody">
+                <tr>
+                  <td colspan="6" class="empty-cell">No hay mascotas registradas todavía.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

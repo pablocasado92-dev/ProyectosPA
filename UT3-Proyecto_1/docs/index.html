@@ -48,12 +48,14 @@
           </ul>
         </div>
         <div class="mini-box">
-          <h4>Arquitectura Prevista (Sprint 1)</h4>
+          <h4>Arquitectura Implementada (Sprint 1)</h4>
           <ul>
             <li><code>src/config/</code> — Pool de conexión MySQL desde variables de entorno.</li>
             <li><code>src/validators/</code> — Normalización y validación estricta de datos.</li>
-            <li><code>src/repositories/</code> — Acceso SQL parametrizado.</li>
+            <li><code>src/repositories/</code> — Acceso SQL parametrizado (<code>?</code>).</li>
             <li><code>src/routes/</code> — Endpoints REST <code>/api/propietarios</code> y <code>/api/mascotas</code>.</li>
+            <li><code>public/</code> — Interfaz web operativa en HTML5, CSS3 y JS (sin recarga).</li>
+            <li><code>tests/</code> — Suite TDD automatizada con <code>node:test</code> y <code>supertest</code>.</li>
           </ul>
         </div>
       </div>
@@ -70,13 +72,13 @@
 
       <h3>Pasos de instalación</h3>
       <pre><code># 1. Clonar el repositorio
-git clone &lt;URL_DEL_REPOSITORIO&gt;
+git clone https://github.com/pablocasado92-dev/ProyectosPA.git
 cd ProyectosPA/UT3-Proyecto_1
 
 # 2. Crear el archivo de variables de entorno a partir de la plantilla
 cp .env.example .env
 
-# 3. Instalar dependencias (disponible a partir del Día 2 del Sprint 1)
+# 3. Instalar dependencias
 npm install</code></pre>
 
       <div class="callout">
@@ -101,10 +103,15 @@ DB_NAME=vetcare_db</code></pre>
 
       <h3>Modelo Relacional del Sprint 1</h3>
       <p>
-        El esquema SQL (<code>sql/01_sprint1_schema.sql</code>, planificado para el Día 2) crea la
-        base de datos <code>vetcare_db</code> con dos tablas relacionadas mediante clave foránea con
-        integridad referencial <code>ON DELETE RESTRICT</code>:
+        El esquema SQL (<code>sql/01_sprint1_schema.sql</code>) crea la base de datos
+        <code>vetcare_db</code> con dos tablas relacionadas mediante clave foránea con integridad
+        referencial <code>ON DELETE RESTRICT</code>:
       </p>
+      <pre><code># Crear esquema inicial en MySQL 8 (Windows PowerShell)
+&amp; "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p &lt; sql/01_sprint1_schema.sql
+
+# (Opcional) Cargar datos de ejemplo idempotentes
+&amp; "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p &lt; sql/01_sprint1_seed.sql</code></pre>
       <div class="grid-2">
         <div class="mini-box">
           <h4>Tabla <code>propietarios</code></h4>
@@ -130,14 +137,14 @@ DB_NAME=vetcare_db</code></pre>
     <section id="arranque" class="card">
       <h2>4. Puesta en Funcionamiento y Pruebas</h2>
       <p>
-        Una vez configurado <code>.env</code> e importado el esquema SQL (desde el Sprint 1), podrás
-        arrancar el servidor y ejecutar la suite de pruebas automatizadas:
+        Una vez configurado <code>.env</code> e importado el esquema SQL, puedes arrancar el servidor
+        y ejecutar la suite completa de pruebas automatizadas:
       </p>
       <pre><code># Iniciar la aplicación Express
-npm start
+npm.cmd start
 
 # Ejecutar la suite de tests automatizados (node:test)
-npm test</code></pre>
+npm.cmd test</code></pre>
 
       <div class="table-wrap">
         <table>
@@ -151,26 +158,34 @@ npm test</code></pre>
           <tbody>
             <tr>
               <td><code>GET /docs</code></td>
-              <td>Sirve esta página web de documentación técnica desde Express (también accesible vía GitHub Pages).</td>
-              <td><span class="badge badge-plan">Día 2 (T1)</span></td>
+              <td>Sirve esta página web de documentación técnica desde Express (HTTP <code>200</code>, también accesible vía GitHub Pages).</td>
+              <td><span class="badge badge-done">Implementado</span></td>
             </tr>
             <tr>
               <td><code>GET /</code></td>
-              <td>Interfaz web HTML de recepción (alta y listado de propietarios y mascotas).</td>
-              <td><span class="badge badge-plan">Día 6 (T5)</span></td>
+              <td>Interfaz web HTML de recepción (alta y listado en vivo de propietarios y mascotas, HTTP <code>200</code>).</td>
+              <td><span class="badge badge-done">Implementado</span></td>
             </tr>
             <tr>
               <td><code>GET / POST /api/propietarios</code></td>
-              <td>API REST JSON para listar y registrar propietarios (validación y control de DNI duplicado).</td>
-              <td><span class="badge badge-plan">Día 4 (T3)</span></td>
+              <td>API REST JSON para listar (<code>200</code>) y registrar propietarios (<code>201</code>, validación <code>400</code>, DNI duplicado <code>409</code>, error controlado <code>500</code>).</td>
+              <td><span class="badge badge-done">Implementado</span></td>
             </tr>
             <tr>
               <td><code>GET / POST /api/mascotas</code></td>
-              <td>API REST JSON para listar mascotas con su propietario y registrar nuevas altas.</td>
-              <td><span class="badge badge-plan">Día 5 (T4)</span></td>
+              <td>API REST JSON para listar mascotas con su propietario (<code>200</code>) y registrar nuevas altas (<code>201</code>, validación <code>400</code>, propietario inexistente <code>404</code>, error controlado <code>500</code>).</td>
+              <td><span class="badge badge-done">Implementado</span></td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="callout">
+        <strong>Cobertura de pruebas TDD:</strong> la suite automatizada (<code>npm.cmd test</code> /
+        <code>node --test</code>) valida las reglas de negocio y normalización en <code>src/validators/</code>,
+        los endpoints REST y códigos HTTP (<code>200</code>, <code>201</code>, <code>400</code>,
+        <code>404</code>, <code>409</code>, <code>500</code>), las consultas SQL parametrizadas (<code>?</code>),
+        los recursos estáticos de <code>public/</code> y esta documentación en <code>docs/</code>.
       </div>
     </section>
 
@@ -218,50 +233,50 @@ npm test</code></pre>
               <td>Día 1</td>
               <td><code>T0</code></td>
               <td>Repositorio Git (<code>main</code> y <code>sprint-1</code>), plantillas <code>.github/</code>, <code>.gitignore</code>, <code>.env.example</code> y web <code>docs/</code> inicial.</td>
-              <td><code>chore: inicializar repositorio, plantillas de GitHub y web de documentacion base</code></td>
+              <td><code>14a5724</code> / <code>8d9ba1b</code> — <code>chore: inicializar repositorio, plantillas de GitHub y web de documentacion base</code></td>
               <td><span class="badge badge-done">Completado</span></td>
             </tr>
             <tr>
               <td>Día 2</td>
               <td><code>T1</code></td>
               <td><code>package.json</code>, servidor Express, servicio <code>/docs</code>, pool MySQL y script <code>sql/01_sprint1_schema.sql</code>.</td>
-              <td><code>feat(sprint-1): configurar Express, pool MySQL y esquema SQL inicial (#1)</code></td>
-              <td><span class="badge badge-plan">Planificado</span></td>
+              <td><code>d811441</code> — <code>feat(sprint-1): configurar Express, pool MySQL y esquema SQL inicial (#1)</code></td>
+              <td><span class="badge badge-done">Completado</span></td>
             </tr>
             <tr>
               <td>Día 3</td>
               <td><code>T2</code></td>
-              <td>Validadores y tests unitarios TDD de propietarios (DNI, email) y mascotas (peso, fecha).</td>
-              <td><code>feat(sprint-1): anadir validadores de propietarios y mascotas con tests unitarios (#2)</code></td>
-              <td><span class="badge badge-plan">Planificado</span></td>
+              <td>Validadores y tests unitarios TDD de propietarios (DNI/NIE, email, teléfono) y mascotas (peso, fecha).</td>
+              <td><code>3ecd395</code> — <code>feat(sprint-1): anadir validadores de propietarios y mascotas con tests unitarios (#2)</code></td>
+              <td><span class="badge badge-done">Completado</span></td>
             </tr>
             <tr>
               <td>Día 4</td>
               <td><code>T3</code></td>
               <td>Repositorio y endpoints <code>GET/POST /api/propietarios</code> con control de duplicados (HTTP 409).</td>
-              <td><code>feat(sprint-1): implementar API REST de alta y listado de propietarios (#3)</code></td>
-              <td><span class="badge badge-plan">Planificado</span></td>
+              <td><code>484dfcb</code> — <code>feat(sprint-1): implementar API REST de alta y listado de propietarios (#3)</code></td>
+              <td><span class="badge badge-done">Completado</span></td>
             </tr>
             <tr>
               <td>Día 5</td>
               <td><code>T4</code></td>
               <td>Repositorio y endpoints <code>GET/POST /api/mascotas</code> con <code>JOIN</code> a propietarios.</td>
-              <td><code>feat(sprint-1): implementar API REST de alta y listado de mascotas (#4)</code></td>
-              <td><span class="badge badge-plan">Planificado</span></td>
+              <td><code>4c1017e</code> — <code>feat(sprint-1): implementar API REST de alta y listado de mascotas (#4)</code></td>
+              <td><span class="badge badge-done">Completado</span></td>
             </tr>
             <tr>
               <td>Día 6</td>
               <td><code>T5</code></td>
               <td>Interfaz web HTML/CSS/JS (<code>public/</code>) con alta y listado en vivo sin recargar.</td>
-              <td><code>feat(sprint-1): crear interfaz HTML de alta y listado de propietarios y mascotas (#5)</code></td>
-              <td><span class="badge badge-plan">Planificado</span></td>
+              <td><code>2569281</code> — <code>feat(sprint-1): crear interfaz HTML de alta y listado de propietarios y mascotas (#5)</code></td>
+              <td><span class="badge badge-done">Completado</span></td>
             </tr>
             <tr>
               <td>Día 7</td>
               <td><code>T6</code></td>
-              <td>Actualización de cierre en <code>docs/</code>, validación contra MySQL y Pull Request <code>sprint-1 &rarr; main</code>.</td>
+              <td>Actualización de cierre en <code>docs/</code> y <code>README.md</code>, suite TDD completa y Pull Request <code>sprint-1 &rarr; main</code>.</td>
               <td><code>docs(sprint-1): actualizar pagina de documentacion con cierre del Sprint 1 (#6)</code></td>
-              <td><span class="badge badge-plan">Planificado</span></td>
+              <td><span class="badge badge-done">Completado</span></td>
             </tr>
           </tbody>
         </table>
