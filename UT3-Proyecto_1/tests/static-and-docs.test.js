@@ -113,4 +113,84 @@ describe('T1 — Express base, documentación /docs, config MySQL y esquema SQL'
       assert.match(sql, /ON\s+DELETE\s+RESTRICT/i);
     });
   });
+
+  describe('T5 — Interfaz Web HTML/CSS/JS en public/ (RF-09, RF-10, Edge Case 3)', () => {
+    it('RF-09: GET / devuelve la interfaz HTML con formularios, select, feedback y tablas', async () => {
+      const app = createApp();
+      const res = await request(app).get('/');
+
+      assert.equal(res.status, 200);
+      assert.match(res.headers['content-type'], /text\/html/);
+      assert.match(res.text, /VetCare/);
+      assert.ok(res.text.includes('href="/docs/"'));
+      assert.ok(res.text.includes('href="./styles.css"'));
+      assert.ok(res.text.includes('src="./app.js"'));
+      for (const expectedId of [
+        'form-propietario',
+        'form-mascota',
+        'mascota-propietario-id',
+        'btn-guardar-mascota',
+        'propietario-feedback',
+        'mascota-feedback',
+        'tabla-propietarios',
+        'tabla-mascotas'
+      ]) {
+        assert.ok(res.text.includes(`id="${expectedId}"`), `Falta id="${expectedId}" en public/index.html`);
+      }
+    });
+
+    it('GET /styles.css devuelve CSS válido', async () => {
+      const app = createApp();
+      const res = await request(app).get('/styles.css');
+
+      assert.equal(res.status, 200);
+      assert.match(res.headers['content-type'], /text\/css/);
+    });
+
+    it('GET /app.js devuelve JavaScript consumiendo /api/propietarios y /api/mascotas sin innerHTML', async () => {
+      const app = createApp();
+      const res = await request(app).get('/app.js');
+
+      assert.equal(res.status, 200);
+      assert.match(res.headers['content-type'], /javascript/);
+      assert.ok(res.text.includes('/api/propietarios'));
+      assert.ok(res.text.includes('/api/mascotas'));
+      assert.ok(!res.text.includes('.innerHTML'));
+    });
+
+    it('RF-10 y Edge Case 3: helpers puros formatApiError y getOwnerSelectState funcionan correctamente', () => {
+      const { formatApiError, getOwnerSelectState } = require('../public/app.js');
+
+      const detailed = formatApiError({
+        error: 'Datos de propietario inválidos',
+        details: ['Campo DNI inválido', 'Campo email inválido']
+      });
+      assert.ok(detailed.includes('Datos de propietario inválidos'));
+      assert.ok(detailed.includes('Campo DNI inválido'));
+      assert.ok(detailed.includes('Campo email inválido'));
+
+      assert.equal(
+        formatApiError({ error: 'Ya existe un propietario registrado con ese DNI' }),
+        'Ya existe un propietario registrado con ese DNI'
+      );
+
+      assert.equal(
+        formatApiError(null, 'No se pudo conectar con el servidor.'),
+        'No se pudo conectar con el servidor.'
+      );
+
+      assert.deepEqual(getOwnerSelectState([]), {
+        disabled: true,
+        placeholder: 'Primero debes registrar un propietario'
+      });
+
+      assert.deepEqual(
+        getOwnerSelectState([{ id: 1, nombre: 'Ana', apellidos: 'López', dni: '12345678A' }]),
+        {
+          disabled: false,
+          placeholder: 'Selecciona un propietario...'
+        }
+      );
+    });
+  });
 });
