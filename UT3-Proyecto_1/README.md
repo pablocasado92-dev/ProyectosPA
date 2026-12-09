@@ -46,6 +46,7 @@ Aplicación web desarrollada de forma progresiva por sprints para simular la ope
    npm start
    npm test
    ```
+   > **Inicio rápido en Windows**: también puedes hacer doble clic en [`iniciar-vetcare.bat`](./iniciar-vetcare.bat) para arrancar el servidor y abrir automáticamente el navegador.
 
 ---
 
