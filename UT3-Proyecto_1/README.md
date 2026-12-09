@@ -2,7 +2,7 @@
 
 Aplicación web desarrollada de forma progresiva por sprints para simular la operativa de recepción de una clínica veterinaria (**VetCare**), utilizando **Node.js**, **Express**, **MySQL** y una interfaz web con **HTML/CSS/JS**.
 
-> **Estado actual**: Fase inicial del repositorio (documentación base y estructura de gestión en GitHub listas). El desarrollo funcional comienza en el **Sprint 1** sobre la rama `sprint-1`.
+> **Estado actual**: **Sprint 1 completado** en la rama `sprint-1` (base de datos MySQL, validadores, API REST de propietarios y mascotas, interfaz web HTML en `public/`, suite TDD y documentación técnica listos para Pull Request hacia `main`).
 
 ---
 
@@ -18,7 +18,7 @@ Aplicación web desarrollada de forma progresiva por sprints para simular la ope
 
 1. **Clonar el repositorio** (o situarse en la carpeta del proyecto):
    ```bash
-   git clone <URL_DEL_REPOSITORIO>
+   git clone https://github.com/pablocasado92-dev/ProyectosPA.git
    cd ProyectosPA/UT3-Proyecto_1
    ```
 
@@ -28,16 +28,20 @@ Aplicación web desarrollada de forma progresiva por sprints para simular la ope
    ```
    Edita `.env` con tus credenciales reales de MySQL (`DB_USER`, `DB_PASSWORD`, `DB_NAME=vetcare_db`).
 
-3. **Instalar dependencias** (a partir del Sprint 1, cuando exista `package.json`):
+3. **Instalar dependencias**:
    ```bash
    npm install
    ```
    > **Nota en Windows PowerShell**: si la política de ejecución bloquea `npm.ps1`, utiliza `npm.cmd install`, `npm.cmd start` y `npm.cmd test`.
 
-4. **Crear la base de datos MySQL** (disponible en el Sprint 1 en `sql/01_sprint1_schema.sql`):
-   Ejecuta el script DDL en tu instancia local de MySQL para crear `vetcare_db` con las tablas `propietarios` y `mascotas`.
+4. **Crear la base de datos MySQL** (esquema en [sql/01_sprint1_schema.sql](./sql/01_sprint1_schema.sql)):
+   ```powershell
+   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < sql/01_sprint1_schema.sql
+   # Opcional: datos de ejemplo idempotentes
+   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < sql/01_sprint1_seed.sql
+   ```
 
-5. **Arrancar la aplicación y ejecutar pruebas** (a partir del Sprint 1):
+5. **Arrancar la aplicación y ejecutar pruebas**:
    ```bash
    npm start
    npm test

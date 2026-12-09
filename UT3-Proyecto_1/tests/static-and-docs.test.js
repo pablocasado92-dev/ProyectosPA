@@ -29,6 +29,21 @@ describe('T1 — Express base, documentación /docs, config MySQL y esquema SQL'
       assert.equal(res.status, 200);
       assert.match(res.headers['content-type'], /text\/css/);
     });
+
+    it('RF-12 (Cierre Sprint 1): GET /docs refleja arquitectura implementada sin badges pendientes', async () => {
+      const app = createApp();
+      const res = await request(app).get('/docs').redirects(1);
+
+      assert.equal(res.status, 200);
+      assert.ok(res.text.includes('Arquitectura Implementada (Sprint 1)'));
+      assert.ok(res.text.includes('01_sprint1_schema.sql'));
+      assert.ok(res.text.includes('/api/propietarios'));
+      assert.ok(res.text.includes('/api/mascotas'));
+      assert.ok(res.text.includes('badge-done'));
+      assert.ok(!res.text.includes('badge-plan'));
+      assert.ok(res.text.includes('href="./styles.css"'));
+      assert.ok(!res.text.includes('file://'));
+    });
   });
 
   describe('Fallback 404 y RF-11: Manejo seguro de errores sin stack traces ni secretos', () => {
