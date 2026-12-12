@@ -36,9 +36,14 @@ Aplicación web desarrollada de forma progresiva por sprints para simular la ope
 
 4. **Crear la base de datos MySQL** (esquema en [sql/01_sprint1_schema.sql](./sql/01_sprint1_schema.sql)):
    ```powershell
-   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < sql/01_sprint1_schema.sql
-   # Opcional: datos de ejemplo idempotentes
-   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < sql/01_sprint1_seed.sql
+   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p
+   ```
+   Dentro del prompt `mysql>`, ejecuta:
+   ```sql
+   SOURCE sql/01_sprint1_schema.sql;
+   -- Opcional: datos de ejemplo idempotentes
+   SOURCE sql/01_sprint1_seed.sql;
+   EXIT;
    ```
 
 5. **Arrancar la aplicación y ejecutar pruebas**:
@@ -47,6 +52,16 @@ Aplicación web desarrollada de forma progresiva por sprints para simular la ope
    npm test
    ```
    > **Inicio rápido en Windows**: también puedes hacer doble clic en [`iniciar-vetcare.bat`](./iniciar-vetcare.bat) para arrancar el servidor y abrir automáticamente el navegador.
+
+---
+
+## Estructura del Proyecto (Simplificada)
+
+- `src/db.js` — Pool de conexión MySQL desde `.env` (con `allowPublicKeyRetrieval` local para MySQL 8).
+- `src/app.js` — Rutas `GET` y `POST` (`/api/propietarios`, `/api/mascotas`), validación y consultas SQL parametrizadas (`?`).
+- `src/server.js` — Arranque HTTP y cierre limpio del servidor.
+- `public/` — Interfaz web HTML/CSS/JS lineal (`fetch` sin recarga).
+- `tests/app.test.js` — Suite TDD consolidada (`node:test` + `supertest`).
 
 ---
 

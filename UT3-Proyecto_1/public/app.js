@@ -1,169 +1,49 @@
-/**
- * Formatea respuestas de error de la API REST para mostrarlas al usuario en un aviso legible.
- * @param {unknown} body
- * @param {string} [fallbackMessage]
- * @returns {string}
- */
-function formatApiError(body, fallbackMessage = 'Ha ocurrido un error inesperado.') {
-  if (!body || typeof body !== 'object') {
-    return fallbackMessage;
-  }
+// Interfaz cliente de VetCare: peticiones HTTP (GET y POST) con fetch sin recargar la página.
 
-  const baseMessage = typeof body.error === 'string' && body.error.trim()
-    ? body.error.trim()
-    : fallbackMessage;
-
-  if (Array.isArray(body.details) && body.details.length > 0) {
-    const cleanDetails = body.details
-      .filter((item) => typeof item === 'string' && item.trim())
-      .map((item) => item.trim());
-    if (cleanDetails.length > 0) {
-      return `${baseMessage}: ${cleanDetails.join(' · ')}`;
-    }
-  }
-
-  return baseMessage;
+function formatError(body, fallback) {
+  if (!body || typeof body !== 'object') return fallback;
+  const base = typeof body.error === 'string' && body.error.trim() ? body.error.trim() : fallback;
+  return Array.isArray(body.details) && body.details.length > 0 ? `${base}: ${body.details.join(' · ')}` : base;
 }
 
-/**
- * Determina el estado del selector de propietarios según existan o no registros (Edge Case 3).
- * @param {unknown} propietarios
- * @returns {{ disabled: boolean, placeholder: string }}
- */
-function getOwnerSelectState(propietarios) {
-  if (!Array.isArray(propietarios) || propietarios.length === 0) {
-    return {
-      disabled: true,
-      placeholder: 'Primero debes registrar un propietario'
-    };
-  }
-
-  return {
-    disabled: false,
-    placeholder: 'Selecciona un propietario...'
-  };
+function showFeedback(el, type, message) {
+  el.textContent = message;
+  el.className = `feedback ${type}`;
+  el.hidden = false;
 }
 
-/**
- * Devuelve la fecha local actual en formato YYYY-MM-DD.
- * @param {Date} [date]
- * @returns {string}
- */
-function getTodayIso(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function showFeedback(element, type, message) {
-  element.textContent = message;
-  element.className = `feedback ${type}`;
-  element.hidden = false;
-}
-
-function clearFeedback(element) {
-  element.textContent = '';
-  element.className = 'feedback';
-  element.hidden = true;
-}
-
-function createEmptyRow(colspan, message) {
+function createRow(values) {
   const tr = document.createElement('tr');
-  const td = document.createElement('td');
-  td.colSpan = colspan;
-  td.className = 'empty-cell';
-  td.textContent = message;
-  tr.appendChild(td);
+  for (const value of values) {
+    const td = document.createElement('td');
+    td.textContent = value;
+    tr.appendChild(td);
+  }
   return tr;
 }
 
-function createCell(text) {
-  const td = document.createElement('td');
-  td.textContent = text;
-  return td;
-}
-
-function renderPropietariosTable(tbody, countEl, propietarios) {
-  countEl.textContent = String(propietarios.length);
-
-  if (propietarios.length === 0) {
-    tbody.replaceChildren(createEmptyRow(4, 'No hay propietarios registrados todavía.'));
+function renderTable(tbody, countEl, items, colspan, emptyText, mapValues) {
+  countEl.textContent = String(items.length);
+  if (items.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colspan;
+    td.className = 'empty-cell';
+    td.textContent = emptyText;
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
     return;
   }
-
-  const rows = propietarios.map((owner) => {
-    const tr = document.createElement('tr');
-    tr.appendChild(createCell(`${owner.nombre} ${owner.apellidos}`));
-    tr.appendChild(createCell(owner.dni));
-    tr.appendChild(createCell(owner.telefono));
-    tr.appendChild(createCell(owner.email));
-    return tr;
-  });
-
-  tbody.replaceChildren(...rows);
-}
-
-function renderOwnerSelect(selectEl, submitBtn, hintEl, propietarios) {
-  const previousValue = selectEl.value;
-  const state = getOwnerSelectState(propietarios);
-
-  const placeholderOption = document.createElement('option');
-  placeholderOption.value = '';
-  placeholderOption.textContent = state.placeholder;
-
-  const options = [placeholderOption];
-  for (const owner of propietarios) {
-    const option = document.createElement('option');
-    option.value = String(owner.id);
-    option.textContent = `${owner.nombre} ${owner.apellidos} (${owner.dni})`;
-    options.push(option);
-  }
-
-  selectEl.replaceChildren(...options);
-  selectEl.disabled = state.disabled;
-  submitBtn.disabled = state.disabled;
-  hintEl.hidden = !state.disabled;
-
-  if (!state.disabled && previousValue && propietarios.some((o) => String(o.id) === previousValue)) {
-    selectEl.value = previousValue;
-  }
-}
-
-function renderMascotasTable(tbody, countEl, mascotas) {
-  countEl.textContent = String(mascotas.length);
-
-  if (mascotas.length === 0) {
-    tbody.replaceChildren(createEmptyRow(6, 'No hay mascotas registradas todavía.'));
-    return;
-  }
-
-  const rows = mascotas.map((pet) => {
-    const tr = document.createElement('tr');
-    tr.appendChild(createCell(pet.nombre));
-    tr.appendChild(createCell(pet.especie));
-    tr.appendChild(createCell(pet.raza));
-    tr.appendChild(createCell(pet.fecha_nacimiento));
-    tr.appendChild(createCell(Number(pet.peso_kg).toFixed(2)));
-    tr.appendChild(createCell(pet.propietario_nombre || ''));
-    return tr;
-  });
-
-  tbody.replaceChildren(...rows);
+  tbody.replaceChildren(...items.map((item) => createRow(mapValues(item))));
 }
 
 async function fetchJson(url, options) {
-  const response = await fetch(url, options);
-  let body = null;
-  try {
-    body = await response.json();
-  } catch (_err) {
-    body = null;
-  }
-  return { ok: response.ok, status: response.status, body };
+  const res = await fetch(url, options);
+  const body = await res.json().catch(() => null);
+  return { ok: res.ok, body };
 }
 
-function initApp() {
+document.addEventListener('DOMContentLoaded', () => {
   const ownerForm = document.getElementById('form-propietario');
   const ownerBtn = document.getElementById('btn-guardar-propietario');
   const ownerFeedback = document.getElementById('propietario-feedback');
@@ -177,135 +57,113 @@ function initApp() {
   const petsCount = document.getElementById('mascotas-count');
   const ownerSelect = document.getElementById('mascota-propietario-id');
   const ownerHint = document.getElementById('mascota-owner-hint');
-  const birthDateInput = document.getElementById('mascota-fecha-nacimiento');
+  const birthInput = document.getElementById('mascota-fecha-nacimiento');
 
-  if (birthDateInput) {
-    birthDateInput.max = getTodayIso();
+  if (birthInput) {
+    const now = new Date();
+    birthInput.max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 
+  function updateOwnerSelect(propietarios) {
+    const prev = ownerSelect.value;
+    const isEmpty = propietarios.length === 0;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = isEmpty ? 'Primero debes registrar un propietario' : 'Selecciona un propietario...';
+
+    const options = [placeholder, ...propietarios.map((p) => {
+      const opt = document.createElement('option');
+      opt.value = String(p.id);
+      opt.textContent = `${p.nombre} ${p.apellidos} (${p.dni})`;
+      return opt;
+    })];
+
+    ownerSelect.replaceChildren(...options);
+    ownerSelect.disabled = isEmpty;
+    petBtn.disabled = isEmpty;
+    ownerHint.hidden = !isEmpty;
+    if (!isEmpty && propietarios.some((p) => String(p.id) === prev)) ownerSelect.value = prev;
+  }
+
+  // GET /api/propietarios -> Cargar tabla y selector de propietarios
   async function loadPropietarios() {
     try {
       const { ok, body } = await fetchJson('/api/propietarios');
       if (!ok || !Array.isArray(body)) {
-        showFeedback(
-          ownerFeedback,
-          'error',
-          formatApiError(body, 'No se pudo cargar la lista de propietarios.')
-        );
-        renderOwnerSelect(ownerSelect, petBtn, ownerHint, []);
+        showFeedback(ownerFeedback, 'error', formatError(body, 'No se pudo cargar el listado de propietarios.'));
+        updateOwnerSelect([]);
         return;
       }
-
-      renderPropietariosTable(ownersTbody, ownersCount, body);
-      renderOwnerSelect(ownerSelect, petBtn, ownerHint, body);
+      renderTable(ownersTbody, ownersCount, body, 4, 'No hay propietarios registrados todavía.', (p) => [
+        `${p.nombre} ${p.apellidos}`, p.dni, p.telefono, p.email
+      ]);
+      updateOwnerSelect(body);
     } catch (_err) {
       showFeedback(ownerFeedback, 'error', 'No se pudo conectar con el servidor para cargar propietarios.');
-      renderOwnerSelect(ownerSelect, petBtn, ownerHint, []);
+      updateOwnerSelect([]);
     }
   }
 
+  // GET /api/mascotas -> Cargar tabla de mascotas con su propietario
   async function loadMascotas() {
     try {
       const { ok, body } = await fetchJson('/api/mascotas');
       if (!ok || !Array.isArray(body)) {
-        showFeedback(
-          petFeedback,
-          'error',
-          formatApiError(body, 'No se pudo cargar la lista de mascotas.')
-        );
+        showFeedback(petFeedback, 'error', formatError(body, 'No se pudo cargar el listado de mascotas.'));
         return;
       }
-
-      renderMascotasTable(petsTbody, petsCount, body);
+      renderTable(petsTbody, petsCount, body, 6, 'No hay mascotas registradas todavía.', (m) => [
+        m.nombre, m.especie, m.raza, m.fecha_nacimiento, Number(m.peso_kg).toFixed(2), m.propietario_nombre || ''
+      ]);
     } catch (_err) {
       showFeedback(petFeedback, 'error', 'No se pudo conectar con el servidor para cargar mascotas.');
     }
   }
 
-  async function handleEntitySubmit({ form, button, feedbackEl, endpoint, buildPayload, successMessage, onSuccess }) {
-    clearFeedback(feedbackEl);
-    const wasDisabled = button.disabled;
-    button.disabled = true;
-
-    try {
-      const formData = new FormData(form);
-      const payload = buildPayload(formData);
-      const { ok, body } = await fetchJson(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!ok) {
-        showFeedback(
-          feedbackEl,
-          'error',
-          formatApiError(body, 'No se pudo completar el registro. Revisa los datos.')
-        );
-        return;
-      }
-
-      form.reset();
-      showFeedback(feedbackEl, 'success', successMessage(body));
-      await onSuccess();
-    } catch (_err) {
-      showFeedback(feedbackEl, 'error', 'Error de conexión con el servidor. Inténtalo de nuevo.');
-    } finally {
-      button.disabled = wasDisabled;
-    }
-  }
-
+  // POST /api/propietarios -> Registrar un nuevo propietario
   ownerForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    await handleEntitySubmit({
-      form: ownerForm,
-      button: ownerBtn,
-      feedbackEl: ownerFeedback,
-      endpoint: '/api/propietarios',
-      buildPayload: (fd) => ({
-        nombre: fd.get('nombre') || '',
-        apellidos: fd.get('apellidos') || '',
-        dni: fd.get('dni') || '',
-        telefono: fd.get('telefono') || '',
-        email: fd.get('email') || ''
-      }),
-      successMessage: (created) => `Propietario ${created.nombre} ${created.apellidos} registrado correctamente.`,
-      onSuccess: loadPropietarios
-    });
+    ownerFeedback.hidden = true;
+    ownerBtn.disabled = true;
+    try {
+      const { ok, body } = await fetchJson('/api/propietarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(ownerForm).entries()))
+      });
+      if (!ok) return showFeedback(ownerFeedback, 'error', formatError(body, 'No se pudo registrar el propietario.'));
+      ownerForm.reset();
+      showFeedback(ownerFeedback, 'success', `Propietario ${body.nombre} ${body.apellidos} registrado correctamente.`);
+      await loadPropietarios();
+    } catch (_err) {
+      showFeedback(ownerFeedback, 'error', 'Error de conexión con el servidor. Inténtalo de nuevo.');
+    } finally {
+      ownerBtn.disabled = false;
+    }
   });
 
+  // POST /api/mascotas -> Registrar una nueva mascota
   petForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    await handleEntitySubmit({
-      form: petForm,
-      button: petBtn,
-      feedbackEl: petFeedback,
-      endpoint: '/api/mascotas',
-      buildPayload: (fd) => ({
-        nombre: fd.get('nombre') || '',
-        especie: fd.get('especie') || '',
-        raza: fd.get('raza') || '',
-        fecha_nacimiento: fd.get('fecha_nacimiento') || '',
-        peso_kg: fd.get('peso_kg') || '',
-        propietario_id: fd.get('propietario_id') || ''
-      }),
-      successMessage: (created) => `Mascota ${created.nombre} registrada correctamente.`,
-      onSuccess: loadMascotas
-    });
+    petFeedback.hidden = true;
+    petBtn.disabled = true;
+    try {
+      const { ok, body } = await fetchJson('/api/mascotas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(petForm).entries()))
+      });
+      if (!ok) return showFeedback(petFeedback, 'error', formatError(body, 'No se pudo registrar la mascota.'));
+      petForm.reset();
+      showFeedback(petFeedback, 'success', `Mascota ${body.nombre} registrada correctamente.`);
+      await loadMascotas();
+    } catch (_err) {
+      showFeedback(petFeedback, 'error', 'Error de conexión con el servidor. Inténtalo de nuevo.');
+    } finally {
+      petBtn.disabled = ownerSelect.disabled;
+    }
   });
 
   loadPropietarios();
   loadMascotas();
-}
-
-if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', initApp);
-}
-
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    formatApiError,
-    getOwnerSelectState,
-    getTodayIso
-  };
-}
+});

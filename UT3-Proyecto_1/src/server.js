@@ -1,16 +1,13 @@
 const path = require('node:path');
 const dotenv = require('dotenv');
+const { createPool } = require('./db');
 const { createApp } = require('./app');
-const { createPool } = require('./config/db');
-const { createPropietariosRepository } = require('./repositories/propietarios.repository');
-const { createMascotasRepository } = require('./repositories/mascotas.repository');
 
+// Carga las variables de entorno del archivo .env local
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const pool = createPool();
-const propietariosRepo = createPropietariosRepository(pool);
-const mascotasRepo = createMascotasRepository(pool);
-const app = createApp({ propietariosRepo, mascotasRepo });
+const app = createApp(pool);
 const port = Number(process.env.PORT) || 3000;
 
 const server = app.listen(port, () => {
@@ -23,7 +20,7 @@ function shutdown() {
     try {
       await pool.end();
     } catch (_err) {
-      // Cierre silencioso en terminación del proceso
+      // Cierre silencioso al detener el proceso
     }
     process.exit(0);
   });
