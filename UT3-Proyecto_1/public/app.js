@@ -1,4 +1,4 @@
-// Interfaz cliente de VetCare: peticiones HTTP (GET y POST) con fetch sin recargar la página.
+// Interfaz de Recepción de VetCare: peticiones HTTP con fetch y control de sesión.
 
 function formatError(body, fallback) {
   if (!body || typeof body !== 'object') return fallback;
@@ -40,10 +40,44 @@ function renderTable(tbody, countEl, items, colspan, emptyText, mapValues) {
 async function fetchJson(url, options) {
   const res = await fetch(url, options);
   const body = await res.json().catch(() => null);
-  return { ok: res.ok, body };
+  return { ok: res.ok, status: res.status, body };
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  const userEmailEl = document.getElementById('usuario-email');
+  const logoutBtn = document.getElementById('btn-logout');
+
+  try {
+    const auth = await fetchJson('/api/auth/me');
+    if (!auth.ok || !auth.body) {
+      window.location.replace('/');
+      return;
+    }
+    if (auth.body.rol === 'cliente') {
+      window.location.replace('/cliente.html');
+      return;
+    }
+    if (auth.body.rol !== 'recepcion') {
+      window.location.replace('/');
+      return;
+    }
+    if (userEmailEl) userEmailEl.textContent = auth.body.email;
+  } catch (_err) {
+    window.location.replace('/');
+    return;
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      logoutBtn.disabled = true;
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } finally {
+        window.location.replace('/');
+      }
+    });
+  }
+
   const ownerForm = document.getElementById('form-propietario');
   const ownerBtn = document.getElementById('btn-guardar-propietario');
   const ownerFeedback = document.getElementById('propietario-feedback');
@@ -85,10 +119,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!isEmpty && propietarios.some((p) => String(p.id) === prev)) ownerSelect.value = prev;
   }
 
-  // GET /api/propietarios -> Cargar tabla y selector de propietarios
   async function loadPropietarios() {
     try {
-      const { ok, body } = await fetchJson('/api/propietarios');
+      const { ok, status, body } = await fetchJson('/api/propietarios');
+      if (status === 401 || status === 403) return window.location.replace('/');
       if (!ok || !Array.isArray(body)) {
         showFeedback(ownerFeedback, 'error', formatError(body, 'No se pudo cargar el listado de propietarios.'));
         updateOwnerSelect([]);
@@ -104,10 +138,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // GET /api/mascotas -> Cargar tabla de mascotas con su propietario
   async function loadMascotas() {
     try {
-      const { ok, body } = await fetchJson('/api/mascotas');
+      const { ok, status, body } = await fetchJson('/api/mascotas');
+      if (status === 401 || status === 403) return window.location.replace('/');
       if (!ok || !Array.isArray(body)) {
         showFeedback(petFeedback, 'error', formatError(body, 'No se pudo cargar el listado de mascotas.'));
         return;
@@ -120,17 +154,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // POST /api/propietarios -> Registrar un nuevo propietario
   ownerForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     ownerFeedback.hidden = true;
     ownerBtn.disabled = true;
     try {
-      const { ok, body } = await fetchJson('/api/propietarios', {
+      const payload = Object.fromEntries(new FormData(ownerForm).entries());
+      if (!payload.password) delete payload.password;
+      const { ok, status, body } = await fetchJson('/api/propietarios', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(new FormData(ownerForm).entries()))
+        body: JSON.stringify(payload)
       });
+      if (status === 401 || status === 403) return window.location.replace('/');
       if (!ok) return showFeedback(ownerFeedback, 'error', formatError(body, 'No se pudo registrar el propietario.'));
       ownerForm.reset();
       showFeedback(ownerFeedback, 'success', `Propietario ${body.nombre} ${body.apellidos} registrado correctamente.`);
@@ -142,17 +178,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // POST /api/mascotas -> Registrar una nueva mascota
   petForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     petFeedback.hidden = true;
     petBtn.disabled = true;
     try {
-      const { ok, body } = await fetchJson('/api/mascotas', {
+      const { ok, status, body } = await fetchJson('/api/mascotas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(new FormData(petForm).entries()))
       });
+      if (status === 401 || status === 403) return window.location.replace('/');
       if (!ok) return showFeedback(petFeedback, 'error', formatError(body, 'No se pudo registrar la mascota.'));
       petForm.reset();
       showFeedback(petFeedback, 'success', `Mascota ${body.nombre} registrada correctamente.`);

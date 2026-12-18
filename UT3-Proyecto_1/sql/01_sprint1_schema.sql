@@ -32,3 +32,19 @@ CREATE TABLE IF NOT EXISTS mascotas (
     ON DELETE RESTRICT
     ON UPDATE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  email VARCHAR(150) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  rol ENUM('recepcion', 'cliente') NOT NULL,
+  propietario_id INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_usuarios_email (email),
+  UNIQUE KEY uq_usuarios_propietario_id (propietario_id),
+  CONSTRAINT fk_usuarios_propietario
+    FOREIGN KEY (propietario_id) REFERENCES propietarios(id)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;

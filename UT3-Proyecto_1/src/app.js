@@ -1,5 +1,15 @@
 const path = require('node:path');
 const express = require('express');
+const {
+  SESSION_COOKIE_NAME,
+  DEFAULT_SESSION_TTL_MS,
+  hashPassword,
+  verifyPassword,
+  createSessionStore,
+  parseCookies,
+  buildSessionCookie,
+  buildClearSessionCookie
+} = require('./auth');
 
 // --- Expresiones regulares y helpers de validación ---
 
@@ -39,6 +49,29 @@ function readRequiredText(obj, fields, errors) {
   return result;
 }
 
+function validateLogin(body) {
+  const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+  const errors = [];
+
+  const rawEmail = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+  if (!rawEmail) {
+    errors.push('El campo email es obligatorio.');
+  } else if (rawEmail.length > 150 || !EMAIL_REGEX.test(rawEmail)) {
+    errors.push('El campo email no tiene un formato válido.');
+  }
+
+  const password = typeof input.password === 'string' ? input.password : '';
+  if (!password) {
+    errors.push('El campo contraseña es obligatorio.');
+  } else if (password.length > 100) {
+    errors.push('El campo contraseña no puede superar 100 caracteres.');
+  }
+
+  return errors.length
+    ? { valid: false, errors, data: null }
+    : { valid: true, errors: [], data: { email: rawEmail, password } };
+}
+
 function validatePropietario(body) {
   const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const errors = [];
@@ -70,6 +103,16 @@ function validatePropietario(body) {
     if (!EMAIL_REGEX.test(data.email)) {
       errors.push('El campo email no tiene un formato válido.');
     }
+  }
+
+  if (input.password !== undefined && input.password !== null && input.password !== '') {
+    if (typeof input.password !== 'string' || input.password.length < 6 || input.password.length > 100) {
+      errors.push('La contraseña opcional debe tener entre 6 y 100 caracteres.');
+    } else {
+      data.password = input.password;
+    }
+  } else {
+    data.password = null;
   }
 
   return errors.length ? { valid: false, errors, data: null } : { valid: true, errors: [], data };
@@ -152,22 +195,99 @@ function errorHandler(err, _req, res, _next) {
 
 // --- Factoría principal de la aplicación Express ---
 
-function createApp(pool) {
+function createApp(pool, { sessionStore = createSessionStore() } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
   app.use(express.json()); // Permite leer cuerpos JSON en peticiones POST
+
+  // Carga la sesión actual (si existe cookie válida)
+  app.use((req, _res, next) => {
+    const cookies = parseCookies(req.headers.cookie);
+    const token = cookies[SESSION_COOKIE_NAME];
+    req.sessionToken = token || null;
+    req.user = token ? sessionStore.get(token) : null;
+    next();
+  });
 
   // Archivos estáticos: documentación (/docs) e interfaz web (/)
   app.use('/docs', express.static(path.join(__dirname, '..', 'docs')));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   // =========================================================================
-  // PETICIONES HTTP DE PROPIETARIOS (/api/propietarios)
+  // PETICIONES HTTP DE AUTENTICACIÓN (/api/auth/*)
+  // =========================================================================
+
+  // POST /api/auth/login -> Iniciar sesión y emitir cookie HttpOnly
+  app.post('/api/auth/login', async (req, res, next) => {
+    const { valid, errors, data } = validateLogin(req.body);
+    if (!valid) {
+      return res.status(400).json({ error: 'Datos de acceso inválidos', details: errors });
+    }
+
+    try {
+      const [rows] = await pool.execute(
+        'SELECT id, email, password_hash, rol, propietario_id FROM usuarios WHERE email = ?',
+        [data.email]
+      );
+      const userRow = rows[0];
+      if (!userRow || !verifyPassword(data.password, userRow.password_hash)) {
+        return res.status(401).json({ error: 'Credenciales inválidas' });
+      }
+
+      const sessionUser = {
+        id: userRow.id,
+        email: userRow.email,
+        rol: userRow.rol,
+        propietario_id: userRow.propietario_id ?? null
+      };
+      if (req.sessionToken) {
+        sessionStore.destroy(req.sessionToken);
+      }
+      const token = sessionStore.create(sessionUser);
+      const maxAgeSec = Math.floor((sessionStore.ttlMs ?? DEFAULT_SESSION_TTL_MS) / 1000);
+      res.setHeader('Set-Cookie', buildSessionCookie(token, maxAgeSec));
+      return res.status(200).json(sessionUser);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // GET /api/auth/me -> Consultar la sesión activa
+  app.get('/api/auth/me', (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Sesión no iniciada' });
+    }
+    return res.status(200).json(req.user);
+  });
+
+  // POST /api/auth/logout -> Cerrar sesión e invalidar cookie
+  app.post('/api/auth/logout', (req, res) => {
+    if (req.sessionToken) {
+      sessionStore.destroy(req.sessionToken);
+    }
+    res.setHeader('Set-Cookie', buildClearSessionCookie());
+    return res.status(200).json({ ok: true });
+  });
+
+  function requireRole(rol) {
+    return (req, res, next) => {
+      if (!req.user) {
+        return res.status(401).json({ error: 'Sesión no iniciada' });
+      }
+      if (req.user.rol !== rol) {
+        return res.status(403).json({ error: 'Acceso denegado para este rol' });
+      }
+      return next();
+    };
+  }
+
+  // =========================================================================
+  // PETICIONES HTTP DE PROPIETARIOS (/api/propietarios) — Solo recepción
   // =========================================================================
 
   // GET /api/propietarios -> Consultar el listado de propietarios (HTTP 200)
-  app.get('/api/propietarios', async (_req, res, next) => {
+  app.get('/api/propietarios', requireRole('recepcion'), async (_req, res, next) => {
     try {
       const [rows] = await pool.execute(
         'SELECT id, nombre, apellidos, dni, telefono, email, created_at FROM propietarios ORDER BY created_at DESC, id DESC'
@@ -178,37 +298,88 @@ function createApp(pool) {
     }
   });
 
-  // POST /api/propietarios -> Dar de alta un nuevo propietario (HTTP 201 / 400 / 409)
-  app.post('/api/propietarios', async (req, res, next) => {
+  // POST /api/propietarios -> Dar de alta un nuevo propietario y opcionalmente su cuenta cliente (HTTP 201 / 400 / 409)
+  app.post('/api/propietarios', requireRole('recepcion'), async (req, res, next) => {
     const { valid, errors, data } = validatePropietario(req.body);
     if (!valid) {
       return res.status(400).json({ error: 'Datos de propietario inválidos', details: errors });
     }
 
+    let conn = null;
+    let insertedOwnerId = null;
     try {
-      const [result] = await pool.execute(
+      const useTx = Boolean(data.password) && typeof pool.getConnection === 'function';
+      const executor = useTx ? (conn = await pool.getConnection()) : pool;
+      if (useTx) {
+        await conn.beginTransaction();
+      }
+
+      if (data.password) {
+        const [existingUsers] = await executor.execute('SELECT id FROM usuarios WHERE email = ?', [data.email]);
+        if (existingUsers.length > 0) {
+          if (useTx) await conn.rollback();
+          return res.status(409).json({ error: 'Ya existe una cuenta de usuario registrada con ese email' });
+        }
+      }
+
+      const [result] = await executor.execute(
         'INSERT INTO propietarios (nombre, apellidos, dni, telefono, email) VALUES (?, ?, ?, ?, ?)',
         [data.nombre, data.apellidos, data.dni, data.telefono, data.email]
       );
-      const [rows] = await pool.execute(
+      insertedOwnerId = result.insertId;
+
+      if (data.password) {
+        const passwordHash = hashPassword(data.password);
+        await executor.execute(
+          'INSERT INTO usuarios (email, password_hash, rol, propietario_id) VALUES (?, ?, ?, ?)',
+          [data.email, passwordHash, 'cliente', insertedOwnerId]
+        );
+      }
+
+      const [rows] = await executor.execute(
         'SELECT id, nombre, apellidos, dni, telefono, email, created_at FROM propietarios WHERE id = ?',
-        [result.insertId]
+        [insertedOwnerId]
       );
+
+      if (useTx) {
+        await conn.commit();
+      }
       return res.status(201).json(rows[0]);
     } catch (err) {
+      if (conn) {
+        try {
+          await conn.rollback();
+        } catch (_rollbackErr) {
+          // El error original tiene prioridad
+        }
+      } else if (insertedOwnerId && data.password) {
+        try {
+          await pool.execute('DELETE FROM propietarios WHERE id = ?', [insertedOwnerId]);
+        } catch (_cleanupErr) {
+          // El error original tiene prioridad
+        }
+      }
+
       if (err && (err.code === 'ER_DUP_ENTRY' || err.errno === 1062)) {
-        return res.status(409).json({ error: 'Ya existe un propietario registrado con ese DNI' });
+        const message = insertedOwnerId
+          ? 'Ya existe una cuenta de usuario registrada con ese email'
+          : 'Ya existe un propietario registrado con ese DNI';
+        return res.status(409).json({ error: message });
       }
       return next(err);
+    } finally {
+      if (conn) {
+        conn.release();
+      }
     }
   });
 
   // =========================================================================
-  // PETICIONES HTTP DE MASCOTAS (/api/mascotas)
+  // PETICIONES HTTP DE MASCOTAS (/api/mascotas) — Solo recepción
   // =========================================================================
 
   // GET /api/mascotas -> Consultar mascotas junto al nombre de su propietario (HTTP 200)
-  app.get('/api/mascotas', async (_req, res, next) => {
+  app.get('/api/mascotas', requireRole('recepcion'), async (_req, res, next) => {
     try {
       const [rows] = await pool.execute(
         `${SELECT_MASCOTAS_WITH_OWNER} ORDER BY m.created_at DESC, m.id DESC`
@@ -220,7 +391,7 @@ function createApp(pool) {
   });
 
   // POST /api/mascotas -> Dar de alta una mascota asociada a un propietario (HTTP 201 / 400 / 404)
-  app.post('/api/mascotas', async (req, res, next) => {
+  app.post('/api/mascotas', requireRole('recepcion'), async (req, res, next) => {
     const { valid, errors, data } = validateMascota(req.body);
     if (!valid) {
       return res.status(400).json({ error: 'Datos de mascota inválidos', details: errors });
@@ -242,6 +413,39 @@ function createApp(pool) {
       if (err && (err.code === 'ER_NO_REFERENCED_ROW_2' || err.errno === 1452)) {
         return res.status(404).json({ error: 'El propietario indicado no existe' });
       }
+      return next(err);
+    }
+  });
+
+  // =========================================================================
+  // PORTAL DE CLIENTE (/api/cliente/perfil) — Solo cliente (solo lectura)
+  // =========================================================================
+
+  app.get('/api/cliente/perfil', requireRole('cliente'), async (req, res, next) => {
+    const ownerId = req.user.propietario_id;
+    if (!ownerId) {
+      return res.status(404).json({ error: 'No se encontró el perfil de propietario asociado' });
+    }
+
+    try {
+      const [owners] = await pool.execute(
+        'SELECT id, nombre, apellidos, dni, telefono, email, created_at FROM propietarios WHERE id = ?',
+        [ownerId]
+      );
+      if (owners.length === 0) {
+        return res.status(404).json({ error: 'No se encontró el perfil de propietario asociado' });
+      }
+
+      const [pets] = await pool.execute(
+        'SELECT id, nombre, especie, raza, fecha_nacimiento, peso_kg, propietario_id, created_at FROM mascotas WHERE propietario_id = ? ORDER BY created_at DESC, id DESC',
+        [ownerId]
+      );
+
+      return res.status(200).json({
+        propietario: owners[0],
+        mascotas: pets.map(mapMascota)
+      });
+    } catch (err) {
       return next(err);
     }
   });

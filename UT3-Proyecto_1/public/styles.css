@@ -83,7 +83,8 @@ body {
 .doc-link:hover,
 .doc-link:focus-visible {
   background: rgba(255, 255, 255, 0.28);
-  outline: none;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .container {
@@ -304,6 +305,80 @@ tbody tr:last-child td {
   color: var(--text-muted);
   font-style: italic;
   white-space: normal;
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.user-pill {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.86rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.btn-logout {
+  padding: 0.55rem 0.95rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.25);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-logout:hover:not(:disabled),
+.btn-logout:focus-visible:not(:disabled) {
+  background: rgba(15, 23, 42, 0.42);
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.login-shell {
+  max-width: 520px;
+}
+
+.login-card {
+  margin-top: 1.5rem;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.profile-item {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+}
+
+.profile-item dt {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.profile-item dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 960px) {

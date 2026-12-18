@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VetCare — Portal de Cliente</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./cliente.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="brand-tag">Portal de Cliente</span>
+        <h1>VetCare — Mi Espacio</h1>
+        <p class="subtitle">Consulta tus datos personales y el listado de tus mascotas</p>
+      </div>
+      <nav class="topbar-actions" aria-label="Navegación de cliente">
+        <span id="usuario-email" class="user-pill"></span>
+        <button id="btn-logout" type="button" class="btn-logout">Cerrar sesión</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="cliente-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+
+    <section class="panel" aria-labelledby="heading-mis-datos">
+      <div class="panel-header">
+        <div>
+          <h2 id="heading-mis-datos">Mis datos</h2>
+          <p class="panel-desc">Información de contacto registrada en la clínica (solo lectura).</p>
+        </div>
+      </div>
+
+      <dl class="profile-grid">
+        <div class="profile-item">
+          <dt>Nombre completo</dt>
+          <dd id="cliente-nombre">—</dd>
+        </div>
+        <div class="profile-item">
+          <dt>DNI / NIE</dt>
+          <dd id="cliente-dni">—</dd>
+        </div>
+        <div class="profile-item">
+          <dt>Teléfono</dt>
+          <dd id="cliente-telefono">—</dd>
+        </div>
+        <div class="profile-item">
+          <dt>Email</dt>
+          <dd id="cliente-email">—</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="heading-mis-mascotas">
+      <div class="panel-header">
+        <div>
+          <h2 id="heading-mis-mascotas">Mis mascotas</h2>
+          <p class="panel-desc">Pacientes registrados a tu nombre en VetCare.</p>
+        </div>
+        <span class="counter-pill">Mascotas: <strong id="cliente-mascotas-count" class="badge">0</strong></span>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="tabla-cliente-mascotas">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Especie</th>
+              <th>Raza</th>
+              <th>Nacimiento</th>
+              <th>Peso (kg)</th>
+            </tr>
+          </thead>
+          <tbody id="cliente-mascotas-tbody">
+            <tr>
+              <td colspan="5" class="empty-cell">No tienes mascotas registradas todavía.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
